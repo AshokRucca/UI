@@ -14,6 +14,7 @@ import Dashboard from './Pages/Dashboard';
 import AdminDashboard from './Pages/AdminDashboard';
 import ChangePassword from './Pages/ChangePassword';
 import VerifyEmail from './Pages/VerifyEmail';
+import Dashboard1 from './Pages/Dashboard1';
 
 function App() {
   return (
@@ -29,14 +30,16 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/courses" element={<Courses />} />
               <Route path="/courses/:id" element={<CourseDetails />} />
+              <Route path="/player/:id" element={<CourseDetails />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/:id" element={<EventDetails />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
-              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/change-password" element={<ChangePassword />} />
               <Route path="/verify-email/:token" element={<VerifyEmail />} />
+              <Route path="/dashboard1" element={<Dashboard1 />} />
             </Routes>
           </main>
 
