@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import apiConfig, { getHeaders } from '../services/api';
+import ToastNotification, { useToast } from '../Components/ToastNotification';
 import './Dashboard.css';
 
 /* ── Helpers ── */
@@ -12,9 +13,10 @@ const formatDate = (d) => {
 
 const BASE = 'https://brillon-tasks-1.onrender.com/api/v1';
 
-const TABS = ['dashboard', 'hierarchy', 'content', 'enrollments', 'certificates', 'events'];
+const TABS = ['dashboard', 'my-learning', 'hierarchy', 'content', 'enrollments', 'certificates', 'events'];
 const TAB_LABELS = {
-  dashboard: 'Dashboard',
+  dashboard: 'Overview',
+  'my-learning': 'My Learning',
   hierarchy: 'Hierarchy',
   content: 'Content',
   enrollments: 'Enrollments',
@@ -22,14 +24,39 @@ const TAB_LABELS = {
   events: 'Events',
 };
 
-const EVENT_IMAGES = [
-  "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800",
-  "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800",
-  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800",
-  "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800",
-  "https://images.unsplash.com/photo-1515169067868-5387ec356754?w=800",
-  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800",
+const EVENT_GRADIENTS = [
+  'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+  'linear-gradient(135deg, #14B8A6 0%, #06B6D4 100%)',
+  'linear-gradient(135deg, #3B82F6 0%, #6366F1 100%)',
+  'linear-gradient(135deg, #F97316 0%, #FB7185 100%)',
+  'linear-gradient(135deg, #10b981 0%, #06B6D4 100%)',
+  'linear-gradient(135deg, #f59e0b 0%, #F97316 100%)',
 ];
+
+const COURSE_GRADIENTS = [
+  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+  'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+  'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+  'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)',
+];
+
+/* ── Stat Card Component ── */
+const StatCard = ({ icon, value, label, color, sublabel }) => (
+  <div className="db-stat-card">
+    <div className="db-stat-icon-wrap" style={{ background: color }}>
+      {icon}
+    </div>
+    <div className="db-stat-info">
+      <div className="db-stat-value">{value}</div>
+      <div className="db-stat-label">{label}</div>
+      {sublabel && <div className="db-stat-sublabel">{sublabel}</div>}
+    </div>
+  </div>
+);
 
 /* ================================================================
    MAIN COMPONENT
@@ -37,6 +64,7 @@ const EVENT_IMAGES = [
 const Dashboard = () => {
   const { user, token, loading, logout, updateProfile } = useContext(AuthContext);
   const navigate = useNavigate();
+  const { toasts, showToast, removeToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('dashboard');
 
@@ -61,8 +89,9 @@ const Dashboard = () => {
   const [courses, setCourses] = useState([]);
   const [selectedTrackId, setSelectedTrackId] = useState('');
 
-  /* ── Enrollments ── */
+  /* ── Enrollments (shared across tabs) ── */
   const [enrolledCourses, setEnrolledCourses] = useState([]);
+  const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
   const [enrollCourseId, setEnrollCourseId] = useState('');
   const [enrollMsg, setEnrollMsg] = useState('');
   const [enrollErr, setEnrollErr] = useState('');
@@ -94,6 +123,41 @@ const Dashboard = () => {
     if (!loading && !token) navigate('/login');
   }, [token, loading, navigate]);
 
+  /* ── Fetch enrollments on mount (shared state) ── */
+  const fetchEnrollments = useCallback(async () => {
+    if (!token) return;
+    setEnrollmentsLoading(true);
+    try {
+      const res = await fetch(`${BASE}/enrollments/me`, { headers: getHeaders(token) });
+      const d = await res.json();
+      setEnrolledCourses(d.enrollments || (Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : []));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setEnrollmentsLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    fetchEnrollments();
+  }, [fetchEnrollments]);
+
+  /* Fetch certificates on mount */
+  const fetchCertificates = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${BASE}/certificates/me`, { headers: getHeaders(token) });
+      const d = await res.json();
+      setCertificates(d.certificates || (Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : []));
+    } catch (err) {
+      console.error(err);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    fetchCertificates();
+  }, [fetchCertificates]);
+
   /* Tab data loader */
   useEffect(() => {
     if (!token) return;
@@ -101,7 +165,7 @@ const Dashboard = () => {
       setTabLoading(true);
       setTabError('');
       try {
-        if (activeTab === 'dashboard') {
+        if (activeTab === 'dashboard' || activeTab === 'my-learning') {
           const res = await fetch(`${BASE}/user/my-events`, { headers: { Authorization: `Bearer ${token}` } });
           const d = await res.json();
           setRegisteredEvents(d.events || d.registrations || []);
@@ -109,14 +173,8 @@ const Dashboard = () => {
           const res = await fetch(`${BASE}/hierarchy/departments`, { headers: getHeaders(token) });
           const d = await res.json();
           setDepartments(d.departments || d.data || (Array.isArray(d) ? d : []));
-        } else if (activeTab === 'enrollments') {
-          const res = await fetch(`${BASE}/enrollments/me`, { headers: getHeaders(token) });
-          const d = await res.json();
-          setEnrolledCourses(d.enrollments || (Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : []));
         } else if (activeTab === 'certificates') {
-          const res = await fetch(`${BASE}/certificates/me`, { headers: getHeaders(token) });
-          const d = await res.json();
-          setCertificates(d.certificates || (Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : []));
+          await fetchCertificates();
         }
       } catch (err) {
         console.error(err);
@@ -127,6 +185,19 @@ const Dashboard = () => {
     };
     go();
   }, [activeTab, token]);
+
+  /* ── Computed Dashboard Stats ── */
+  const totalEnrolled = enrolledCourses.length;
+  const completedCourses = enrolledCourses.filter(e => (e.progressPercentage || e.progress || 0) === 100);
+  const activeCourses = enrolledCourses.filter(e => {
+    const p = e.progressPercentage || e.progress || 0;
+    return p > 0 && p < 100;
+  });
+  const overallCompletion = totalEnrolled > 0
+    ? Math.round(enrolledCourses.reduce((acc, e) => acc + (e.progressPercentage || e.progress || 0), 0) / totalEnrolled)
+    : 0;
+  const estimatedHours = totalEnrolled * 10;
+  const certsEarned = certificates.length;
 
   /* Hierarchy drilldown helpers */
   const loadCategories = async (deptId) => {
@@ -176,9 +247,15 @@ const Dashboard = () => {
         method: 'POST', headers: { Authorization: `Bearer ${token}` }
       });
       const d = await res.json();
-      if (res.ok) { alert('Successfully Registered!'); fetchMyEvents(); }
-      else alert(d.message || 'Registration Failed');
-    } catch { alert('Server Error'); }
+      if (res.ok) {
+        showToast('Successfully registered for the event!', 'success');
+        fetchMyEvents();
+      } else {
+        showToast(d.message || 'Registration failed', 'error');
+      }
+    } catch {
+      showToast('Server error. Please try again.', 'error');
+    }
   };
 
   useEffect(() => {
@@ -193,10 +270,18 @@ const Dashboard = () => {
         method: 'POST', headers: getHeaders(token), body: JSON.stringify({ courseId: enrollCourseId }),
       });
       const d = await res.json();
-      if (res.ok || d.success) { setEnrollMsg('Enrolled successfully!'); setEnrollCourseId(''); }
-      else setEnrollErr(d.error || 'Failed to enroll.');
-    } catch { setEnrollErr('Server error.'); }
+      if (res.ok || d.success) {
+        setEnrollMsg('Enrolled successfully!');
+        setEnrollCourseId('');
+        showToast('Successfully enrolled in course!', 'success');
+        fetchEnrollments();
+      } else {
+        setEnrollErr(d.error || 'Failed to enroll.');
+        showToast(d.error || 'Failed to enroll.', 'error');
+      }
+    } catch { setEnrollErr('Server error.'); showToast('Server error.', 'error'); }
   };
+
   const handleUpdateProgress = async (e) => {
     e.preventDefault(); setProgressMsg(''); setProgressErr('');
     try {
@@ -204,32 +289,50 @@ const Dashboard = () => {
         method: 'PUT', headers: getHeaders(token), body: JSON.stringify({ subModuleId: progressSubModId }),
       });
       const d = await res.json();
-      if (res.ok || d.success) { setProgressMsg('Progress updated!'); setProgressEnrollId(''); setProgressSubModId(''); }
-      else setProgressErr(d.error || 'Failed to update.');
+      if (res.ok || d.success) {
+        setProgressMsg('Progress updated!');
+        setProgressEnrollId(''); setProgressSubModId('');
+        showToast('Progress updated!', 'success');
+        fetchEnrollments();
+      } else {
+        setProgressErr(d.error || 'Failed to update.');
+        showToast(d.error || 'Failed to update progress.', 'error');
+      }
     } catch { setProgressErr('Server error.'); }
   };
+
   const handleCancelEnrollment = async (id) => {
     if (!window.confirm('Cancel enrollment in this course?')) return;
     try {
       const res = await fetch(`${BASE}/enrollments/${id}/cancel`, { method: 'PUT', headers: getHeaders(token) });
       const d = await res.json();
-      if (res.ok || d.success) setEnrolledCourses(prev => prev.filter(e => e._id !== id));
-      else alert(d.error || 'Failed.');
-    } catch { alert('Server error.'); }
+      if (res.ok || d.success) {
+        setEnrolledCourses(prev => prev.filter(e => e._id !== id));
+        showToast('Enrollment cancelled.', 'info');
+      } else {
+        showToast(d.error || 'Failed to cancel.', 'error');
+      }
+    } catch { showToast('Server error.', 'error'); }
   };
 
   /* Certificates */
   const handleGenerateCertificate = async (e) => {
     e.preventDefault();
-    if (!selectedCertCourse) { alert('Please select a completed course.'); return; }
+    if (!selectedCertCourse) { showToast('Please select a completed course.', 'error'); return; }
     try {
       const res = await fetch(`${BASE}/certificates/generate`, {
         method: 'POST', headers: getHeaders(token), body: JSON.stringify({ courseId: selectedCertCourse }),
       });
       const d = await res.json();
-      if (res.ok || d.success) { alert('Certificate generated!'); setSelectedCertCourse(''); setActiveTab('certificates'); }
-      else alert(d.error || 'Failed to generate.');
-    } catch { alert('Server error.'); }
+      if (res.ok || d.success) {
+        showToast('Certificate generated successfully!', 'success');
+        setSelectedCertCourse('');
+        fetchCertificates();
+        setActiveTab('certificates');
+      } else {
+        showToast(d.error || 'Failed to generate certificate.', 'error');
+      }
+    } catch { showToast('Server error.', 'error'); }
   };
 
   /* Profile */
@@ -237,91 +340,166 @@ const Dashboard = () => {
     e.preventDefault(); setProfileMsg(''); setProfileErr(''); setIsUpdating(true);
     const res = await updateProfile(name, email);
     setIsUpdating(false);
-    if (res.success) { setProfileMsg('Profile updated!'); setIsEditing(false); }
-    else setProfileErr(res.message);
+    if (res.success) {
+      setProfileMsg('Profile updated!');
+      setIsEditing(false);
+      showToast('Profile updated successfully!', 'success');
+    } else {
+      setProfileErr(res.message);
+      showToast(res.message, 'error');
+    }
   };
 
   const handleLogout = async () => { await logout(); navigate('/'); };
 
-  if (loading) return <div className="db-page"><div className="db-loading"><div className="db-spinner" /></div></div>;
+  if (loading) return (
+    <div className="db-page">
+      <div className="db-loading-screen">
+        <div className="db-loading-spinner" />
+        <p>Loading your dashboard...</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="db-page">
+      <ToastNotification toasts={toasts} onRemove={removeToast} />
 
-      {/* Top Navbar */}
+      {/* Top Navbar — clean, centered tabs only */}
       <header className="db-topbar">
-        <span className="db-brand"></span>
         <nav className="db-tabs">
           {TABS.map(tab => (
-            <button key={tab} className={`db-tab-btn ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>
+            <button
+              key={tab}
+              className={`db-tab-btn ${activeTab === tab ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab)}
+            >
               {TAB_LABELS[tab]}
             </button>
           ))}
         </nav>
-        <button className="db-logout-btn" onClick={handleLogout}>Logout</button>
       </header>
 
       <main className="db-body">
 
-        {/* ══════════ DASHBOARD ══════════ */}
+        {/* ══════════ DASHBOARD OVERVIEW ══════════ */}
         {activeTab === 'dashboard' && (
           <div className="db-section container-sm">
-            <h2 className="db-page-title">My Dashboard</h2>
 
+            {/* Welcome Banner */}
+            <div className="db-welcome-banner">
+              <div className="db-welcome-content">
+                <h1 className="db-welcome-title">Welcome back, {user?.name?.split(' ')[0] || 'Learner'}! 👋</h1>
+                <p className="db-welcome-subtitle">Here's an overview of your learning journey.</p>
+              </div>
+              <div className="db-welcome-art">
+                <div className="db-welcome-circle c1" />
+                <div className="db-welcome-circle c2" />
+                <div className="db-welcome-circle c3" />
+              </div>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="db-stats-grid">
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                value={totalEnrolled}
+                label="Total Enrolled"
+                color="linear-gradient(135deg, #667eea, #764ba2)"
+                sublabel="courses"
+              />
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2"/><path d="M12 6v6l4 2" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>}
+                value={activeCourses.length}
+                label="Active Courses"
+                color="linear-gradient(135deg, #f093fb, #f5576c)"
+                sublabel="in progress"
+              />
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M22 4L12 14.01l-3-3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                value={completedCourses.length}
+                label="Completed"
+                color="linear-gradient(135deg, #4facfe, #00f2fe)"
+                sublabel="courses"
+              />
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>}
+                value={`${overallCompletion}%`}
+                label="Completion Rate"
+                color="linear-gradient(135deg, #43e97b, #38f9d7)"
+                sublabel="overall"
+              />
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2"/><path d="M12 6v6l4 2" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>}
+                value={`${estimatedHours}`}
+                label="Est. Hours"
+                color="linear-gradient(135deg, #fa709a, #fee140)"
+                sublabel="learning time"
+              />
+              <StatCard
+                icon={<svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M12 15l-2 5-7-14 19-7-7 19z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                value={certsEarned}
+                label="Certificates"
+                color="linear-gradient(135deg, #a18cd1, #fbc2eb)"
+                sublabel="earned"
+              />
+            </div>
+
+            {/* Profile Card */}
             <div className="db-profile-card">
               <div className="db-profile-header">
-                <span className="db-pi-label">👤 PROFILE</span>
-              </div>
-              {!isEditing ? (
-                <div className="db-profile-body">
-                  <div className="db-profile-row">
-                    <span className="db-pl">EMAIL:</span>
-                    <span className="db-pv">{user?.email || '—'}</span>
+                <div className="db-profile-avatar-wrap">
+                  <div className="db-profile-avatar-big">
+                    {(user?.name || user?.email || 'U')[0].toUpperCase()}
                   </div>
-                  <div className="db-profile-row">
-                    <span className="db-pl">NAME:</span>
-                    <span className="db-pv">{user?.name || '—'}</span>
-                  </div>
-                  <div className="db-form-btns--center" style={{ justifyContent: 'flex-start' }}>
-                    <button onClick={() => setIsEditing(true)} className="db-btn db-btn-outline">Edit Profile</button>
+                  <div>
+                    <h3 className="db-profile-name">{user?.name || '—'}</h3>
+                    <p className="db-profile-email">{user?.email || '—'}</p>
                   </div>
                 </div>
-              ) : (
+                {!isEditing && (
+                  <button onClick={() => setIsEditing(true)} className="db-btn db-btn-outline db-edit-profile-btn">
+                    ✏️ Edit Profile
+                  </button>
+                )}
+              </div>
+              {isEditing && (
                 <form onSubmit={handleUpdateProfile} className="db-edit-form">
                   <div className="db-form-group">
                     <label>Full Name</label>
-                    <input value={name} onChange={e => setName(e.target.value)} required disabled={isUpdating} />
+                    <input value={name} onChange={e => setName(e.target.value)} required disabled={isUpdating} placeholder="Your full name" />
                   </div>
                   <div className="db-form-group">
                     <label>Email Address</label>
-                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} required disabled={isUpdating} />
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} required disabled={isUpdating} placeholder="your@email.com" />
                   </div>
                   {profileMsg && <p className="db-success">{profileMsg}</p>}
                   {profileErr && <p className="db-error">{profileErr}</p>}
                   <div className="db-form-btns--center">
-                    <button type="submit" className="db-btn db-btn-purple" disabled={isUpdating}>Save Changes</button>
+                    <button type="submit" className="db-btn db-btn-purple" disabled={isUpdating}>
+                      {isUpdating ? 'Saving...' : 'Save Changes'}
+                    </button>
                     <button type="button" className="db-btn db-btn-outline" onClick={() => setIsEditing(false)}>Cancel</button>
                   </div>
                 </form>
               )}
             </div>
 
+            {/* Registered Events Summary */}
             <div className="db-card-standard">
               <div className="db-events-header-row">
-                <h3>Your Registered Events</h3>
-                <button className="db-refresh-btn-blue" onClick={() => setActiveTab('events')}>🔄 Refresh</button>
+                <h3>Registered Events</h3>
+                <button className="db-refresh-btn-blue" onClick={() => setActiveTab('events')}>View All Events →</button>
               </div>
               {tabLoading ? (
                 <div className="db-spinner-wrap"><span className="db-spinner" /></div>
-              ) : tabError ? (
-                <p className="db-error">{tabError}</p>
               ) : registeredEvents.length === 0 ? (
                 <div className="db-empty-dashed-box">
-                  <p>No registered events found. Register for an event to see it here.</p>
+                  <p>No registered events found. <button className="db-link-btn" onClick={() => setActiveTab('events')}>Browse events →</button></p>
                 </div>
               ) : (
                 <div className="db-event-list-rows">
-                  {registeredEvents.map((reg, i) => {
+                  {registeredEvents.slice(0, 3).map((reg, i) => {
                     const title = reg.name || reg.title || reg.eventId?.name || 'Event';
                     const date = reg.date || reg.eventId?.date || '';
                     const loc = reg.location || reg.eventId?.location || 'Online';
@@ -337,6 +515,108 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* ══════════ MY LEARNING ══════════ */}
+        {activeTab === 'my-learning' && (
+          <div className="db-section container-sm">
+            <div className="db-my-learning-header">
+              <div>
+                <h2 className="db-page-title">My Learning</h2>
+                <p className="db-subtitle-muted">Track your progress across all enrolled courses.</p>
+              </div>
+              <button className="db-browse-courses-btn" onClick={() => navigate('/courses')}>
+                + Browse Courses
+              </button>
+            </div>
+
+            {enrollmentsLoading ? (
+              <div className="db-spinner-wrap"><span className="db-spinner" /></div>
+            ) : enrolledCourses.length === 0 ? (
+              <div className="db-empty-learning-box">
+                <div className="db-empty-learning-icon">📚</div>
+                <h3>No courses enrolled yet</h3>
+                <p>Start your learning journey by enrolling in a course from our catalog.</p>
+                <button className="db-btn db-btn-purple" onClick={() => navigate('/courses')}>
+                  Browse Course Catalog
+                </button>
+              </div>
+            ) : (
+              <div className="db-learning-grid">
+                {enrolledCourses.map((enrollment, idx) => {
+                  const course = enrollment.courseId || {};
+                  const progress = enrollment.progressPercentage || enrollment.progress || 0;
+                  const isCompleted = progress === 100;
+                  const isStarted = progress > 0;
+                  const statusLabel = isCompleted ? 'Completed' : isStarted ? 'In Progress' : 'Not Started';
+                  const statusClass = isCompleted ? 'status-completed' : isStarted ? 'status-progress' : 'status-new';
+                  const courseId = course._id || course.id || enrollment.courseId;
+                  const gradient = COURSE_GRADIENTS[idx % COURSE_GRADIENTS.length];
+
+                  return (
+                    <div key={enrollment._id} className="db-learning-card">
+                      {/* Thumbnail */}
+                      <div className="db-learning-thumb" style={{ background: gradient }}>
+                        <div className="db-learning-thumb-icon">📖</div>
+                        <span className={`db-learning-badge ${statusClass}`}>{statusLabel}</span>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="db-learning-body">
+                        <h4 className="db-learning-title">{course.name || 'Course'}</h4>
+                        <div className="db-learning-meta">
+                          <span>📅 Enrolled: {formatDate(enrollment.enrolledAt || enrollment.createdAt)}</span>
+                          {course.instructor && <span>👨‍🏫 {course.instructor}</span>}
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="db-learning-progress-section">
+                          <div className="db-learning-progress-labels">
+                            <span>Progress</span>
+                            <span className="db-learning-pct" style={{
+                              color: isCompleted ? '#10b981' : isStarted ? '#3b82f6' : '#9ca3af'
+                            }}>{progress}%</span>
+                          </div>
+                          <div className="db-learning-bar-bg">
+                            <div
+                              className="db-learning-bar-fill"
+                              style={{
+                                width: `${progress}%`,
+                                background: isCompleted
+                                  ? 'linear-gradient(90deg, #10b981, #34d399)'
+                                  : isStarted
+                                    ? 'linear-gradient(90deg, #3b82f6, #60a5fa)'
+                                    : '#e5e7eb'
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Footer */}
+                      <div className="db-learning-footer">
+                        {isCompleted ? (
+                          <button
+                            className="db-learning-cert-btn"
+                            onClick={() => { setSelectedCertCourse(courseId); setActiveTab('certificates'); }}
+                          >
+                            🏆 Get Certificate
+                          </button>
+                        ) : (
+                          <button
+                            className="db-learning-continue-btn"
+                            onClick={() => navigate(`/player/${courseId}`)}
+                          >
+                            {isStarted ? '▶ Continue Learning' : '▶ Start Learning'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -376,7 +656,6 @@ const Dashboard = () => {
               <>
                 <div className="db-departments-grid">
                   {departments.map((dept, i) => {
-                    // Cycle through the 4 gradients based on index
                     const gradientIndex = i % 4;
                     return (
                       <div key={dept._id || i} className={`dept-card ${selectedDept === dept._id ? 'selected' : ''}`} onClick={() => loadCategories(dept._id)}>
@@ -513,7 +792,7 @@ const Dashboard = () => {
                   <h3 className="db-block-container-title" style={{ margin: 0 }}>My Enrollments</h3>
                   <span className="db-enroll-count-badge">{enrolledCourses.length}</span>
                 </div>
-                {tabLoading ? (
+                {enrollmentsLoading ? (
                   <div className="db-spinner-wrap"><span className="db-spinner" /></div>
                 ) : enrolledCourses.length === 0 ? (
                   <div className="db-empty-dashed-box-spaced">
@@ -575,7 +854,7 @@ const Dashboard = () => {
                   <h2 className="db-cert-main-title">My Certificates</h2>
                   <span className="db-cert-earned-subtitle">{certificates.length} certificate(s) earned</span>
                 </div>
-                <button className="db-refresh-btn-black" onClick={() => setActiveTab('certificates')}>🔄 REFRESH</button>
+                <button className="db-refresh-btn-black" onClick={fetchCertificates}>🔄 REFRESH</button>
               </div>
 
               <div className="db-certificate-generator-block">
@@ -638,27 +917,46 @@ const Dashboard = () => {
                 </div>
               ) : (
                 <div className="events-grid">
-                  {events.map((event, index) => {
-                    const imageSrc = EVENT_IMAGES[index % EVENT_IMAGES.length];
-                    return (
-                      <div className="event-card-modern" key={event._id}>
-                        <div className="event-card-top" style={{ backgroundImage: `url(${imageSrc})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
-                          <span className="event-badge">{event.category || 'EVENT'}</span>
-                        </div>
-                        <div className="event-card-bottom">
-                          <h3>{event.title || event.name}</h3>
-                          <p className="event-desc">
-                            {event.description ? event.description.slice(0, 100) : 'Join this exciting event.'}
-                          </p>
-                          <div className="event-meta">📅 {formatDate(event.date)}</div>
-                          <div className="event-meta">📍 {event.location || 'Online'}</div>
-                          <button className="event-register-btn" onClick={() => registerEvent(event._id)}>
-                            Register Now
-                          </button>
+                  {events.map((event, index) => (
+                    <div className="event-card-v2" key={event._id}>
+                      <div className="event-card-header" style={{ background: EVENT_GRADIENTS[index % EVENT_GRADIENTS.length] }}>
+                        <div className="event-geom-overlay">
+                          <div className="event-geom-grid"></div>
+                          <div className="event-geom-square"></div>
+                          <div className="event-geom-triangle">
+                            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                              <polygon points="50,5 100,95 0,95" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="4" />
+                            </svg>
+                          </div>
+                          <div className="event-geom-circles">
+                            <div className="event-circle c1"></div>
+                            <div className="event-circle c2"></div>
+                            <div className="event-circle c3"></div>
+                            <div className="event-circle c4"></div>
+                          </div>
                         </div>
                       </div>
-                    );
-                  })}
+                      <div className="event-card-body">
+                        <h3 className="event-card-title">{event.title || event.name}</h3>
+                        <div className="event-card-date">
+                          <span className="event-calendar-icon">📅</span>
+                          <span className="event-date-text">{formatDate(event.date) || 'TBA'}</span>
+                        </div>
+                        {event.location && (
+                          <div className="event-card-location">
+                            <span className="event-location-icon">📍</span>
+                            <span className="event-location-text">{event.location}</span>
+                          </div>
+                        )}
+                        <p className="event-card-description">
+                          {event.description || 'Join this exciting event and connect with industry professionals.'}
+                        </p>
+                        <button className="event-btn-register" onClick={() => registerEvent(event._id)}>
+                          Register Now
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 

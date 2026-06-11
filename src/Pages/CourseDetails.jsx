@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useContext, useCallback } from 'react';
+import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import apiConfig, { getHeaders } from '../services/api';
 import { getCourseImage, coursesData } from './Courses';
 import { departmentData } from '../services/courseHierarchyData';
+import ToastNotification, { useToast } from '../Components/ToastNotification';
 import './CourseDetails.css';
 
 const formatDate = (dateString) => {
@@ -13,6 +14,190 @@ const formatDate = (dateString) => {
     month: 'long',
     day: 'numeric'
   });
+};
+
+const getYouTubeId = (url) => {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2].length === 11) ? match[2] : null;
+};
+
+// ── Custom Video Player supporting YouTube API and native Video with playback state sync ──
+const CustomVideoPlayer = ({ video, subModuleId, onVideoEnded }) => {
+  const [isYoutube, setIsYoutube] = useState(false);
+  const [ytId, setYtId] = useState(null);
+  const [isNative, setIsNative] = useState(false);
+  const ytPlayerRef = useRef(null);
+  const videoRef = useRef(null);
+  const intervalRef = useRef(null);
+
+  useEffect(() => {
+    if (!video || !video.videoUrl) {
+      setIsYoutube(false);
+      setIsNative(false);
+      setYtId(null);
+      return;
+    }
+
+    const url = video.videoUrl.trim();
+    const parsedYtId = getYouTubeId(url);
+    if (parsedYtId) {
+      setIsYoutube(true);
+      setYtId(parsedYtId);
+      setIsNative(false);
+    } else {
+      const isDirectVideo = /\.(mp4|webm|ogg|m4v|mp3)(\?|$)/i.test(url);
+      setIsYoutube(false);
+      setYtId(null);
+      setIsNative(isDirectVideo);
+    }
+  }, [video]);
+
+  // Handle YouTube Player Integration
+  useEffect(() => {
+    if (!isYoutube || !ytId) return;
+
+    let player = null;
+    let isDestroyed = false;
+
+    if (!window.YT) {
+      if (!document.getElementById('youtube-iframe-api-script')) {
+        const tag = document.createElement('script');
+        tag.id = 'youtube-iframe-api-script';
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+      }
+    }
+
+    const initPlayer = () => {
+      if (isDestroyed) return;
+      const elementId = `yt-player-${subModuleId}`;
+      const element = document.getElementById(elementId);
+      if (!element) return;
+
+      player = new window.YT.Player(elementId, {
+        height: '100%',
+        width: '100%',
+        videoId: ytId,
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          showinfo: 0,
+          enablejsapi: 1,
+          modestbranding: 1
+        },
+        events: {
+          onReady: (event) => {
+            ytPlayerRef.current = event.target;
+            const savedTime = localStorage.getItem(`video_pos_${subModuleId}`);
+            if (savedTime) {
+              event.target.seekTo(parseFloat(savedTime), true);
+            }
+            intervalRef.current = setInterval(() => {
+              if (event.target && typeof event.target.getCurrentTime === 'function') {
+                const currentTime = event.target.getCurrentTime();
+                localStorage.setItem(`video_pos_${subModuleId}`, String(currentTime));
+              }
+            }, 2000);
+          },
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.ENDED) {
+              onVideoEnded();
+            }
+          }
+        }
+      });
+    };
+
+    const checkYTApi = setInterval(() => {
+      if (window.YT && window.YT.Player) {
+        clearInterval(checkYTApi);
+        initPlayer();
+      }
+    }, 100);
+
+    return () => {
+      isDestroyed = true;
+      clearInterval(checkYTApi);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      if (player && typeof player.destroy === 'function') {
+        try {
+          player.destroy();
+        } catch (e) {
+          console.warn('Error destroying YouTube player:', e);
+        }
+      }
+      ytPlayerRef.current = null;
+    };
+  }, [isYoutube, ytId, subModuleId, onVideoEnded]);
+
+  // Handle Native HTML5 Video events
+  const handleNativeTimeUpdate = (e) => {
+    localStorage.setItem(`video_pos_${subModuleId}`, String(e.target.currentTime));
+  };
+
+  const handleNativeLoadedMetadata = (e) => {
+    const savedTime = localStorage.getItem(`video_pos_${subModuleId}`);
+    if (savedTime) {
+      e.target.currentTime = parseFloat(savedTime);
+    }
+  };
+
+  if (!video || !video.videoUrl) return null;
+
+  if (isYoutube) {
+    return (
+      <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', width: '100%', background: '#000' }}>
+        <div id={`yt-player-${subModuleId}`} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }} />
+      </div>
+    );
+  }
+
+  if (isNative) {
+    return (
+      <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', width: '100%', background: '#000' }}>
+        <video
+          ref={videoRef}
+          src={video.videoUrl}
+          controls
+          onTimeUpdate={handleNativeTimeUpdate}
+          onLoadedMetadata={handleNativeLoadedMetadata}
+          onEnded={onVideoEnded}
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', width: '100%' }}>
+      <iframe
+        src={video.videoUrl}
+        title={video.title || "Lesson Video"}
+        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+        allowFullScreen
+      />
+      <div style={{
+        position: 'absolute',
+        bottom: '10px',
+        left: '10px',
+        right: '10px',
+        background: 'rgba(15, 23, 42, 0.9)',
+        padding: '8px 12px',
+        borderRadius: '6px',
+        color: '#fff',
+        fontSize: '0.8rem',
+        zIndex: 10,
+        textAlign: 'center',
+        border: '1px solid #334155'
+      }}>
+        💡 External resource player. Once you finish reviewing, click "Complete Lesson" below.
+      </div>
+    </div>
+  );
 };
 
 const Modal = ({ isOpen, title, children, onClose }) => {
@@ -35,6 +220,7 @@ const CourseDetails = () => {
   const { user, token } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const { toasts, showToast, removeToast } = useToast();
 
   // Route routing type check: is user inside the player?
   const isPlayerRoute = location.pathname.startsWith('/player/');
@@ -86,13 +272,23 @@ const CourseDetails = () => {
   }, [notesList, id]);
 
   // Fetch Course details & check enrollment
+  //
+  //  Root cause fix (same as Courses.jsx):
+  //    id = 'front-end'  (URL slug param, NOT a MongoDB _id)
+  //
+  //  Correct approach:
+  //    GET /content/courses?trackId=<slug>  →  courses[0]._id  (real MongoDB _id)
+  //    Then use course._id for enrollment check + POST /enrollments
+  //
   const loadCourseData = useCallback(async () => {
     setLoading(true);
     setErrorText('');
     try {
       if (isMock) {
-        // Fallback mock course loading
-        const mockCourse = coursesData.find(c => c.id === id || String(c.id) === String(id) || String(c._id) === String(id));
+        // Fallback: look up from static courseHierarchyData
+        const mockCourse = coursesData.find(
+          c => c.id === id || String(c.id) === String(id) || String(c._id) === String(id)
+        );
         if (mockCourse) {
           setCourse({
             _id: mockCourse.id,
@@ -105,7 +301,6 @@ const CourseDetails = () => {
             image: mockCourse.image,
             modules: mockCourse.modules || []
           });
-          // Setup mock modules for fallback player dynamically from hierarchy
           const courseMods = mockCourse.modules || [];
           const formattedMods = courseMods.map((mod, modIdx) => ({
             _id: mod.id || `m-${modIdx}`,
@@ -118,13 +313,9 @@ const CourseDetails = () => {
             }))
           }));
           setModules(formattedMods);
-
-          // Expand first module by default
           if (formattedMods.length > 0) {
             setExpandedModules({ [formattedMods[0]._id]: true });
           }
-
-          // Mock checking enrollment in local storage for consistency
           const isMockEnrolled = localStorage.getItem(`enrolled_${id}`) === 'true';
           if (isMockEnrolled) {
             const savedProgress = parseInt(localStorage.getItem(`progress_${id}`) || '0', 10);
@@ -144,37 +335,61 @@ const CourseDetails = () => {
         return;
       }
 
-      // Backend Course loading
-      const res = await fetch(apiConfig.courses, { headers: getHeaders(token) });
-      const data = await res.json();
-      if (res.ok || data.success) {
-        const list = data.courses || data || [];
-        const found = list.find(c => c._id === id);
-        if (found) {
-          setCourse(found);
-          // Check enrollment if user is logged in
-          if (token) {
-            const enrollRes = await fetch(apiConfig.myEnrollments, { headers: getHeaders(token) });
-            const enrollData = await enrollRes.json();
-            const enrollmentsList = enrollData.enrollments || (Array.isArray(enrollData.data) ? enrollData.data : (Array.isArray(enrollData) ? enrollData : []));
-            const active = enrollmentsList.find(e => {
-              const cid = e.courseId?._id || e.courseId?.id || e.courseId;
-              return cid === id;
-            });
-            if (active) {
-              setEnrollment({ ...active, progress: active.progressPercentage || active.progress || 0 });
-              setIsEnrolled(true);
-            }
+      // ── STEP 1: Resolve real course document via trackId slug ──────────────
+      // The URL param `id` is a frontend slug (e.g. 'front-end').
+      // We query courses by trackId to get the real course with its MongoDB _id.
+      console.debug(`[CourseDetails] GET /content/courses?trackId=${id}`);
+      const courseRes = await fetch(
+        `${apiConfig.courses}?trackId=${encodeURIComponent(id)}`,
+        { headers: getHeaders(token) }
+      );
+      const courseData = await courseRes.json();
+      console.debug(`[CourseDetails] courses response:`, courseRes.status, courseData);
+
+      if (!courseRes.ok) {
+        setErrorText(courseData.error || `Failed to load course (HTTP ${courseRes.status}).`);
+        setLoading(false);
+        return;
+      }
+
+      const courseList = courseData.courses || courseData.data || (Array.isArray(courseData) ? courseData : []);
+      const found = courseList[0];   // use the first course under this track
+
+      if (!found) {
+        setErrorText('No course found for this track. Please check back later.');
+        setLoading(false);
+        return;
+      }
+
+      console.debug(`[CourseDetails] resolved course._id="${found._id}", name="${found.name}"`);
+      setCourse(found);
+
+      // ── STEP 2: Check existing enrollment using real course._id ───────────
+      if (token) {
+        try {
+          const enrollRes = await fetch(apiConfig.myEnrollments, { headers: getHeaders(token) });
+          const enrollData = await enrollRes.json();
+          const enrollmentsList = (
+            enrollData.enrollments ||
+            (Array.isArray(enrollData.data) ? enrollData.data : []) ||
+            (Array.isArray(enrollData) ? enrollData : [])
+          );
+          const active = enrollmentsList.find(e => {
+            const cid = e.courseId?._id || e.courseId?.id || e.courseId;
+            // Match against the real _id OR the slug (belt-and-suspenders)
+            return String(cid) === String(found._id) || String(cid) === String(id);
+          });
+          if (active) {
+            setEnrollment({ ...active, progress: active.progressPercentage || active.progress || 0 });
+            setIsEnrolled(true);
           }
-        } else {
-          setErrorText('Course not found in system repository.');
+        } catch (enrollErr) {
+          console.warn('[CourseDetails] Could not fetch enrollments:', enrollErr);
         }
-      } else {
-        setErrorText(data.error || 'Failed to retrieve course info.');
       }
     } catch (err) {
-      console.error(err);
-      setErrorText('Error communicating with course directory server.');
+      console.error('[CourseDetails] loadCourseData error:', err);
+      setErrorText('Error communicating with the course server.');
     } finally {
       setLoading(false);
     }
@@ -292,54 +507,86 @@ const CourseDetails = () => {
     loadSubModuleContent();
   }, [selectedSubModule, isMock, token, id]);
 
-  // Enroll handler
+  //  FIX: use course._id (already resolved in loadCourseData) instead of the
+  //  URL slug `id`. Sending the slug caused POST /enrollments → 404.
+  //
   const handleEnroll = async () => {
     if (!token && !isMock) {
+      showToast('Please log in to enroll.', 'info');
       navigate('/login');
       return;
     }
     setIsEnrolling(true);
     try {
       if (isMock) {
-        // Mock enrollment simulation
         setIsEnrolled(true);
         localStorage.setItem(`enrolled_${id}`, 'true');
         localStorage.setItem(`progress_${id}`, '0');
         localStorage.setItem(`completed_subs_${id}`, JSON.stringify([]));
-
         setEnrollment({ _id: `mock_enroll_${id}`, progress: 0, completed: false, completedSubModules: [] });
-        setIsEnrolling(false);
-
-        // Auto open course player after mock enrollment
+        showToast('🎉 Successfully enrolled! Select a lesson to begin.', 'success');
         navigate(`/player/${id}`, { state: { fromPath } });
         return;
       }
 
-      // Backend enrollment
+      // Use the real MongoDB _id already stored in `course` state
+      // (resolved in loadCourseData via GET /content/courses?trackId=<slug>)
+      const realCourseId = course?._id;
+      if (!realCourseId) {
+        showToast('Course data not loaded yet. Please wait and try again.', 'error');
+        return;
+      }
+
+      console.debug(`[Enroll] POST /enrollments { courseId: "${realCourseId}" }`);
+
       const res = await fetch(apiConfig.enrollments, {
         method: 'POST',
         headers: getHeaders(token),
-        body: JSON.stringify({ courseId: id }),
+        body: JSON.stringify({ courseId: realCourseId }),
       });
       const data = await res.json();
-      if (res.ok || data.success) {
+      console.debug(`[Enroll] response status=${res.status}`, data);
+
+      if (res.status === 201 || res.ok || data.success) {
         const active = data.enrollment || data;
         setEnrollment({ ...active, progress: active.progressPercentage || active.progress || 0 });
         setIsEnrolled(true);
+        showToast('🎉 Successfully enrolled! Select a lesson to begin.', 'success');
         loadModules();
-
-        // Open player
         navigate(`/player/${id}`, { state: { fromPath } });
+        return;
+      }
+
+      const errMsg = data.error || data.message || '';
+      if (res.status === 409 || errMsg.toLowerCase().includes('already')) {
+        setIsEnrolled(true);
+        showToast('You are already enrolled in this course.', 'info');
+      } else if (res.status === 401) {
+        showToast('Session expired. Please log in again.', 'error');
+        navigate('/login');
+      } else if (res.status === 403) {
+        showToast('You do not have permission to enroll.', 'error');
+      } else if (res.status === 404) {
+        showToast('Course not found on the server. Please contact support.', 'error');
+      } else if (res.status >= 500) {
+        showToast('Server error. Please try again in a moment.', 'error');
+      } else {
+        showToast(errMsg || 'Failed to enroll. Please try again.', 'error');
       }
     } catch (err) {
-      console.error(err);
+      console.error('[Enroll] error:', err);
+      showToast('Network error. Check your connection and try again.', 'error');
     } finally {
       setIsEnrolling(false);
     }
   };
 
+
   // Complete SubModule handler
   const handleCompleteSubModule = async (subModId) => {
+    if (enrollment?.completedSubModules?.includes(subModId)) {
+      return; // Already completed
+    }
     try {
       if (isMock) {
         // Calculate mock progress percentage based on all submodules
@@ -364,6 +611,7 @@ const CourseDetails = () => {
           progress: nextProgress,
           completed: nextProgress === 100
         }));
+        showToast(nextProgress === 100 ? '🎉 Course complete! You can now claim your certificate.' : '✅ Lesson marked as complete!', 'success');
         return;
       }
 
@@ -382,9 +630,13 @@ const CourseDetails = () => {
           completed: updated.completed || prev.completed,
           completedSubModules: updated.completedSubModules || prev.completedSubModules || []
         }));
+        showToast('✅ Progress updated!', 'success');
+      } else {
+        showToast(data.error || 'Failed to update progress.', 'error');
       }
     } catch (err) {
       console.error(err);
+      showToast('Server error. Please try again.', 'error');
     }
   };
 
@@ -489,6 +741,7 @@ const CourseDetails = () => {
   // Render component views based on pathname route
   return (
     <div className="course-details-page">
+      <ToastNotification toasts={toasts} onRemove={removeToast} />
 
       {/* ────────────────────────────────────────────────
          CASE A: COURSE PLAYER (Path start with /player/)
@@ -496,56 +749,153 @@ const CourseDetails = () => {
       {isPlayerRoute ? (
         <div className="player-layout">
 
-          {/* Collapsible Accordion Syllabus Roadmap locked on the LEFT */}
+          {/* ─────────────────────────────────────────────
+               PREMIUM LEFT SIDEBAR
+              ───────────────────────────────────────────── */}
           <div className="player-sidebar">
-            <div className="player-sidebar-header">
-              <h4>Syllabus Roadmap</h4>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'bold', marginTop: '8px' }}>
-                <span>Progress</span>
-                <span>{enrollment?.progress || 0}%</span>
-              </div>
-              <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--border-gray)', borderRadius: '3px', overflow: 'hidden', marginTop: '4px' }}>
-                <div style={{ width: `${enrollment?.progress || 0}%`, height: '100%', backgroundColor: 'var(--primary-purple)' }} />
+            {/* Sidebar Header */}
+            <div className="psb-header">
+              <button
+                className="psb-back-btn"
+                onClick={() => navigate(`/courses/${id}`, { state: { fromPath } })}
+              >
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
+                  <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Back to Course
+              </button>
+              <h3 className="psb-course-title">{course.name}</h3>
+
+              {/* Progress Ring + Stats */}
+              <div className="psb-progress-wrap">
+                <div className="psb-progress-ring-container">
+                  <svg className="psb-ring" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="27" stroke="rgba(255,255,255,0.1)" strokeWidth="5" fill="none" />
+                    <circle
+                      cx="32" cy="32" r="27"
+                      stroke="#6366f1"
+                      strokeWidth="5"
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 27}`}
+                      strokeDashoffset={`${2 * Math.PI * 27 * (1 - (enrollment?.progress || 0) / 100)}`}
+                      style={{ transition: 'stroke-dashoffset 0.6s cubic-bezier(0.34,1.56,0.64,1)', transform: 'rotate(-90deg)', transformOrigin: 'center' }}
+                    />
+                  </svg>
+                  <span className="psb-ring-pct">{enrollment?.progress || 0}%</span>
+                </div>
+                <div className="psb-progress-stats">
+                  <div className="psb-stat-row">
+                    <span className="psb-stat-num">{enrollment?.completedSubModules?.length || 0}</span>
+                    <span className="psb-stat-label">Completed</span>
+                  </div>
+                  <div className="psb-stat-divider" />
+                  <div className="psb-stat-row">
+                    <span className="psb-stat-num">{modules.reduce((acc, m) => acc + (m.submodules?.length || 0), 0)}</span>
+                    <span className="psb-stat-label">Total Lessons</span>
+                  </div>
+                </div>
               </div>
             </div>
 
+            {/* Modules List */}
             <div className="player-modules-list">
               {loadingModules ? (
-                <div style={{ textAlign: 'center', padding: '20px' }}>Loading roadmap modules...</div>
+                <div className="psb-loading">
+                  <div className="psb-spinner" />
+                  <span>Loading curriculum...</span>
+                </div>
               ) : modules.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                  No syllabus modules uploaded for this course yet.
+                <div className="psb-empty">
+                  <span className="psb-empty-icon">📚</span>
+                  <p>No lessons uploaded yet.</p>
                 </div>
               ) : (
-                modules.map((mod) => {
+                modules.map((mod, modIdx) => {
                   const isExpanded = !!expandedModules[mod._id];
+                  const subCount = mod.submodules?.length || 0;
+                  const completedCount = (mod.submodules || []).filter(s => enrollment?.completedSubModules?.includes(s._id)).length;
+                  const modProgress = subCount > 0 ? Math.round((completedCount / subCount) * 100) : 0;
+                  const isModCompleted = subCount > 0 && completedCount === subCount;
+                  const isModInProgress = completedCount > 0 && completedCount < subCount;
+
                   return (
-                    <div key={mod._id} className="player-mod-item">
+                    <div key={mod._id} className="psb-module">
+                      {/* Module Header (Accordion Toggle) */}
                       <button
+                        className={`psb-mod-header ${isExpanded ? 'expanded' : ''} ${isModCompleted ? 'completed' : isModInProgress ? 'in-progress' : ''}`}
                         onClick={() => toggleModuleExpand(mod._id)}
-                        className="player-mod-header"
                       >
-                        <span style={{ fontSize: '0.75rem', marginRight: '8px' }}>{isExpanded ? '▼' : '▶'}</span>
-                        <span style={{ textAlign: 'left' }}>{mod.name}</span>
+                        {/* Left: Number Badge + Title */}
+                        <div className="psb-mod-left">
+                          <span className={`psb-mod-num ${isModCompleted ? 'num-done' : isModInProgress ? 'num-active' : ''}`}>
+                            {isModCompleted ? (
+                              <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                            ) : String(modIdx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="psb-mod-info">
+                            <span className="psb-mod-title">{mod.name}</span>
+                            <span className="psb-mod-meta">{subCount} lessons{mod.duration ? ` · ${mod.duration}` : ''}</span>
+                          </div>
+                        </div>
+
+                        {/* Right: Progress + Chevron */}
+                        <div className="psb-mod-right">
+                          {subCount > 0 && (
+                            <span className={`psb-mod-pct ${isModCompleted ? 'pct-done' : isModInProgress ? 'pct-active' : ''}`}>
+                              {modProgress}%
+                            </span>
+                          )}
+                          <svg
+                            className={`psb-chevron ${isExpanded ? 'rotated' : ''}`}
+                            width="16" height="16" fill="none" viewBox="0 0 24 24"
+                          >
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </div>
                       </button>
 
+                      {/* Module Progress Bar */}
+                      {isExpanded && subCount > 0 && (
+                        <div className="psb-mod-progress-bar">
+                          <div className="psb-mod-progress-fill" style={{
+                            width: `${modProgress}%`,
+                            background: isModCompleted ? '#10b981' : '#6366f1'
+                          }} />
+                        </div>
+                      )}
+
+                      {/* Lesson Items */}
                       {isExpanded && (
-                        <div className="player-submods-container">
-                          {mod.submodules?.map((sub) => {
+                        <div className="psb-lessons">
+                          {mod.submodules?.map((sub, subIdx) => {
                             const isSelected = selectedSubModule?._id === sub._id;
-                            const completed = enrollment?.completedSubModules?.includes(sub._id);
+                            const isDone = enrollment?.completedSubModules?.includes(sub._id);
+
                             return (
                               <button
                                 key={sub._id}
+                                className={`psb-lesson-row ${isSelected ? 'selected' : ''} ${isDone ? 'done' : ''}`}
                                 onClick={() => setSelectedSubModule({ ...sub, moduleId: mod._id })}
-                                className={`player-submod-row ${isSelected ? 'active' : ''}`}
                               >
-                                <span style={{ color: completed ? '#2ecc71' : '#cbd5e1', marginRight: '8px', fontSize: '1rem' }}>
-                                  {completed ? '✔️' : '○'}
+                                {/* Icon */}
+                                <span className={`psb-lesson-icon ${isDone ? 'icon-done' : isSelected ? 'icon-active' : 'icon-default'}`}>
+                                  {isDone ? (
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#10b981" /><path d="M8 12l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                                  ) : isSelected ? (
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#6366f1" /><path d="M10 8l6 4-6 4V8z" fill="white" /></svg>
+                                  ) : (
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><path d="M10 8l6 4-6 4V8z" fill="rgba(255,255,255,0.3)" /></svg>
+                                  )}
                                 </span>
-                                <span style={{ textDecoration: completed ? 'line-through' : 'none', color: completed ? 'var(--text-muted)' : 'inherit' }}>
-                                  {sub.name}
-                                </span>
+
+                                {/* Lesson Name */}
+                                <span className="psb-lesson-name">{sub.name}</span>
+
+                                {/* Duration pill */}
+                                {sub.duration && (
+                                  <span className="psb-lesson-dur">{sub.duration}</span>
+                                )}
                               </button>
                             );
                           })}
@@ -557,16 +907,16 @@ const CourseDetails = () => {
               )}
             </div>
 
-            {/* Leave Player Button redirects to the Track Details page */}
-            <div style={{ padding: '16px', borderTop: '1px solid var(--border-gray)', marginTop: 'auto' }}>
-              <button
-                onClick={() => navigate(`/courses/${id}`, { state: { fromPath } })}
-                className="btn btn-outline"
-                style={{ width: '100%', fontSize: '0.85rem', padding: '10px 0' }}
-              >
-                ← Leave Player
-              </button>
-            </div>
+            {/* Certificate Shortcut if complete */}
+            {(enrollment?.progress === 100 || enrollment?.completed) && (
+              <div className="psb-cert-banner">
+                <span>🎉</span>
+                <div>
+                  <strong>Course Complete!</strong>
+                  <p>Claim your certificate below.</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Video Player & Lesson Content on the RIGHT */}
@@ -602,14 +952,11 @@ const CourseDetails = () => {
                         <div className="adm-spinner" />
                       </div>
                     ) : subModuleContent.videos.length > 0 ? (
-                      <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', width: '100%' }}>
-                        <iframe
-                          src={subModuleContent.videos[0].videoUrl}
-                          title={subModuleContent.videos[0].title}
-                          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
-                          allowFullScreen
-                        />
-                      </div>
+                      <CustomVideoPlayer
+                        video={subModuleContent.videos[0]}
+                        subModuleId={selectedSubModule._id}
+                        onVideoEnded={() => handleCompleteSubModule(selectedSubModule._id)}
+                      />
                     ) : (
                       <div className="player-video-placeholder">
                         <span style={{ fontSize: '4.5rem', marginBottom: '16px' }}>📺</span>

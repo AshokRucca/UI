@@ -628,3 +628,428 @@
   font-size: 1.05rem;
   line-height: 1.6;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   PREMIUM SIDEBAR (PSB) — Dark Coursera/Udemy Style
+   ═══════════════════════════════════════════════════════════ */
+
+/* Override base sidebar background */
+.player-sidebar {
+  background-color: #0f172a;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ── Sidebar Header ── */
+.psb-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+}
+
+.psb-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.psb-back-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+.psb-course-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin: 0 0 18px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Progress Ring ── */
+.psb-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.psb-progress-ring-container {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.psb-ring {
+  width: 64px;
+  height: 64px;
+}
+
+.psb-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #a5b4fc;
+}
+
+.psb-progress-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.psb-stat-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.psb-stat-num {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #f1f5f9;
+  line-height: 1;
+}
+
+.psb-stat-label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.psb-stat-divider {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+
+/* ── Loading / Empty States ── */
+.psb-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.psb-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: psb-spin 0.7s linear infinite;
+}
+
+@keyframes psb-spin {
+  to { transform: rotate(360deg); }
+}
+
+.psb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.psb-empty-icon {
+  font-size: 2rem;
+}
+
+.psb-empty p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+}
+
+/* ── Module Item ── */
+.psb-module {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* ── Module Header Button ── */
+.psb-mod-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  gap: 10px;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.psb-mod-header:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.psb-mod-header.expanded {
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.psb-mod-header.completed {
+  background: rgba(16, 185, 129, 0.04);
+}
+
+.psb-mod-header.in-progress {
+  background: rgba(99, 102, 241, 0.05);
+}
+
+/* Left Side: Number + Title */
+.psb-mod-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Module Number Badge */
+.psb-mod-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.2s ease;
+}
+
+.psb-mod-num.num-done {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+
+.psb-mod-num.num-active {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: #818cf8;
+}
+
+.psb-mod-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.psb-mod-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.3;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.psb-mod-meta {
+  font-size: 0.72rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+/* Right Side: Progress % + Chevron */
+.psb-mod-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.psb-mod-pct {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.psb-mod-pct.pct-done {
+  color: #34d399;
+}
+
+.psb-mod-pct.pct-active {
+  color: #818cf8;
+}
+
+.psb-chevron {
+  color: #475569;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  flex-shrink: 0;
+}
+
+.psb-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* ── Module Progress Bar (thin line under header) ── */
+.psb-mod-progress-bar {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.psb-mod-progress-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Lessons Container ── */
+.psb-lessons {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 4px 0;
+  animation: psb-expand 0.2s ease;
+}
+
+@keyframes psb-expand {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Lesson Row Button ── */
+.psb-lesson-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 28px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+  text-align: left;
+}
+
+.psb-lesson-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.psb-lesson-row.selected {
+  background: rgba(99, 102, 241, 0.1);
+  border-left: 3px solid #6366f1;
+  padding-left: 25px;
+}
+
+.psb-lesson-row.done .psb-lesson-name {
+  color: #475569;
+}
+
+/* Lesson Icon */
+.psb-lesson-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* Lesson Name */
+.psb-lesson-name {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #94a3b8;
+  flex: 1;
+  line-height: 1.35;
+  transition: color 0.15s ease;
+}
+
+.psb-lesson-row.selected .psb-lesson-name {
+  color: #c7d2fe;
+  font-weight: 600;
+}
+
+.psb-lesson-row:hover .psb-lesson-name {
+  color: #e2e8f0;
+}
+
+/* Duration Pill */
+.psb-lesson-dur {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Certificate Banner at Bottom of Sidebar ── */
+.psb-cert-banner {
+  margin: 12px 16px 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(52, 211, 153, 0.06));
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.psb-cert-banner span {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.psb-cert-banner strong {
+  display: block;
+  color: #34d399;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.psb-cert-banner p {
+  color: #64748b;
+  font-size: 0.78rem;
+  margin: 0;
+}
+

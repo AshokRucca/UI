@@ -1,340 +1,598 @@
-/* Courses Page Modern Layout & Redesign Styles */
-
 .courses-page {
-  background-color: var(--light-gray-bg);
+  background-color: #f8fafc;
   min-height: calc(100vh - 70px - 250px);
   padding-bottom: 80px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Section Header Styling */
+/* Header Banner Block */
 .courses-header-section {
   text-align: center;
-  padding-top: 40px;
-  padding-bottom: 32px;
+  padding: 48px 24px;
   max-width: 1200px;
-  margin: 0 auto;
-  background-color: var(--white);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 40px;
-  border: 1px solid var(--border-gray);
-  padding-left: 24px;
-  padding-right: 24px;
+  margin: 0 auto 32px auto;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0;
 }
 
 .courses-header-section h1 {
   font-size: 2.5rem;
   font-weight: 800;
-  color: var(--text-dark);
+  color: #0f172a;
   margin-bottom: 12px;
-  letter-spacing: -0.5px;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 .courses-header-section p {
   font-size: 1.1rem;
-  color: var(--text-muted);
-  max-width: 700px;
+  color: #64748b;
+  max-width: 640px;
   margin: 0 auto;
   line-height: 1.6;
 }
 
-/* Breadcrumb Navigation */
+/* Rounded Pill Breadcrumbs */
 .breadcrumbs-container {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   max-width: 1200px;
-  margin: 0 auto 30px auto;
-  padding: 12px 24px;
-  background: var(--white);
-  border: 1px solid var(--border-gray);
+  margin: 0 auto 32px auto;
+  padding: 10px 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 50px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .breadcrumb-chip {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
   cursor: pointer;
-  transition: var(--transition-smooth);
-  padding: 4px 12px;
+  transition: all 0.2s ease;
+  padding: 6px 14px;
   border-radius: 20px;
-  display: inline-flex;
-  align-items: center;
 }
 
-.breadcrumb-chip:hover {
-  background-color: var(--secondary-purple);
-  color: var(--primary-purple);
-}
-
+.breadcrumb-chip:hover,
 .breadcrumb-chip.active {
-  color: var(--primary-purple);
-  background-color: var(--secondary-purple);
+  color: #4f46e5;
+  background-color: #f5f3ff;
 }
 
 .breadcrumb-separator {
-  color: var(--border-gray);
-  font-weight: bold;
+  color: #cbd5e1;
+  font-weight: 500;
   font-size: 0.85rem;
   user-select: none;
 }
 
-/* Main Cards Grid System */
+/* Responsive Unified Layout Grids */
 .explorer-grid-container {
   max-width: 1200px;
   margin: 0 auto;
-  display: flex;
-  justify-content: center;
+  width: 100%;
 }
 
 .explorer-grid {
   display: grid;
-  gap: 30px;
+  gap: 24px;
+  /* Reduced gap from 32px */
   width: 100%;
-  justify-content: center;
+  grid-template-columns: repeat(1, minmax(0, 100%));
 }
 
-/* Responsive columns: 4 for desktop, 2 for tablet, 1 for mobile */
+@media (min-width: 640px) {
+  .explorer-grid {
+    grid-template-columns: repeat(2, minmax(0, 100%));
+  }
+}
+
 @media (min-width: 1024px) {
+
+  /* Fits more neatly into standard screens with the smaller card design */
   .explorer-grid {
-    grid-template-columns: repeat(4, minmax(280px, 320px));
-  }
-  /* Center items if fewer than 4 */
-  .explorer-grid:has(> :nth-child(1):last-child) {
-    grid-template-columns: minmax(280px, 320px);
-  }
-  .explorer-grid:has(> :nth-child(2):last-child) {
-    grid-template-columns: repeat(2, minmax(280px, 320px));
-  }
-  .explorer-grid:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(280px, 320px));
+    grid-template-columns: repeat(3, minmax(0, 100%));
   }
 }
 
-@media (max-width: 1023px) and (min-width: 768px) {
-  .explorer-grid {
-    grid-template-columns: repeat(2, minmax(280px, 320px));
-  }
-}
-
-@media (max-width: 767px) {
-  .explorer-grid {
-    grid-template-columns: minmax(280px, 320px);
-  }
-}
-
-/* Dynamic LMS Card Styling */
 .lms-card {
   position: relative;
   width: 100%;
-  height: 360px;
-  border-radius: 16px;
+  background: #ffffff;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
-  border: 1px solid var(--border-gray);
-  background: var(--white);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+  border: 1px solid #e2e8f0;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .lms-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.15);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  border-color: #c7d2fe;
 }
 
-/* Gradient Card Top Layout */
+/* Header Visual Wrapper */
 .lms-card-top {
-  height: 180px;
+  height: 156px;
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
   position: relative;
-  padding: 20px;
-  color: var(--white);
-  text-align: center;
-}
-
-/* Gradients from User Specification */
-.grad-technical {
-  background: linear-gradient(135deg, #A855F7, #EC4899);
-}
-
-.grad-non-technical {
-  background: linear-gradient(135deg, #14B8A6, #06B6D4);
-}
-
-.grad-courses {
-  background: linear-gradient(135deg, #3B82F6, #6366F1);
-}
-
-.grad-domains {
-  background: linear-gradient(135deg, #F97316, #FB7185);
-}
-
-.grad-tracks {
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
-}
-
-/* Card Icons and Badges */
-.lms-card-icon {
-  font-size: 3.5rem;
-  margin-bottom: 12px;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
-}
-
-.lms-card-badge {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(8px);
-  color: var(--white);
-  font-size: 0.75rem;
-  font-weight: 800;
-  padding: 4px 12px;
-  border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Card Image (If any) */
-.lms-card-image {
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
-  display: block;
-}
-
-/* Card Bottom Content */
-.lms-card-bottom {
-  padding: 24px 20px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: var(--white);
-}
-
-.lms-card-title {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--text-dark);
-  margin-bottom: 8px;
-  line-height: 1.3;
-}
-
-.lms-card-desc {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  margin-bottom: 16px;
-  flex-grow: 1;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.lms-card-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-top: 1px solid var(--border-gray);
-  padding-top: 12px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  font-weight: 600;
+/* Visual Asset Linear Gradient Maps */
+.grad-technical {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
 }
 
-.lms-card-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.grad-non-technical {
+  background: linear-gradient(135deg, #0d9488 0%, #06b6d4 100%);
 }
 
-/* Hover Translucent Overlay */
-.card-hover-overlay {
+.grad-courses {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+}
+
+.grad-domains {
+  background: linear-gradient(135deg, #f97316 0%, #f43f5e 100%);
+}
+
+.grad-tracks {
+  background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%);
+}
+
+/* Pure CSS Geometric Background Replication Structure */
+.card-geom-overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(3px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Subtle Line Grid Overlay */
+.geom-grid {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+  /* Scaled down */
+}
+
+/* Left Geometric Floating Box */
+.geom-square {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  transform: rotate(12deg);
+}
+
+/* Left Geometric Floating Triangle */
+.geom-triangle {
+  position: absolute;
+  bottom: 28px;
+  left: 32px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Masking hack to ensure only lines show up for triangle path */
+.geom-triangle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  background: transparent;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+
+/* Concentric Rings Right Side Placement */
+.geom-circles {
+  position: absolute;
+  right: -48px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 240px;
+  height: 240px;
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 30px;
-  z-index: 10;
-  opacity: 0;
-  transition: opacity 0.3s ease;
 }
 
-.lms-card:hover .card-hover-overlay {
-  opacity: 1;
+.circle-layer {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
 }
 
-.overlay-title {
-  color: var(--white);
-  font-size: 1.6rem;
-  font-weight: 800;
-  margin-bottom: 6px;
-  text-align: center;
+.c1 {
+  width: 64px;
+  height: 64px;
 }
 
-.overlay-subtitle {
-  color: var(--accent-purple-light);
-  font-size: 0.95rem;
-  margin-bottom: 24px;
-  text-align: center;
-  font-weight: 500;
+.c2 {
+  width: 112px;
+  height: 112px;
 }
 
-.overlay-btn {
-  background: linear-gradient(135deg, #7c3aed, #ec4899);
-  color: var(--white);
-  border: none;
-  padding: 10px 24px;
-  border-radius: 8px;
-  font-size: 0.95rem;
+.c3 {
+  width: 168px;
+  height: 168px;
+}
+
+.c4 {
+  width: 224px;
+  height: 224px;
+}
+
+/* Dynamic Floating Tags */
+.lms-card-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 0.65rem;
+  /* Scaled down */
   font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  z-index: 2;
+}
+
+/* Header Center Floating Icons */
+.lms-card-icon {
+  font-size: 2.8rem;
+  /* Scaled down 20% from 3.5rem */
+  z-index: 2;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.15));
+}
+
+/* Card Content Blocks (Left-Aligned Structure) */
+.lms-card-bottom {
+  padding: 18px 16px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.lms-card-title {
+  font-size: 1.15rem;
+  /* Scaled down from 1.4rem */
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+}
+
+/* Metadata Highlight Row Style */
+.lms-card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  /* Scaled down from 16px */
+}
+
+.meta-icon-wrapper {
+  font-size: 0.9rem;
+  /* Scaled down */
+}
+
+.meta-text-highlight {
+  font-size: 0.8rem;
+  /* Scaled down */
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+/* Content Snippet Block with clean clamp truncation */
+.lms-card-desc {
+  font-size: 0.8rem;
+  /* Scaled down from 0.925rem */
+  color: #64748b;
+  line-height: 1.5;
+  margin: 0 0 16px 0;
+  /* Scaled down from 20px */
+  flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Subtext Meta Labels */
+.lms-card-subtext {
+  font-size: 0.75rem;
+  /* Scaled down */
+  color: #94a3b8;
+  font-weight: 600;
+  margin-bottom: 12px;
+  /* Scaled down */
+}
+
+/* Progress Components styling */
+.lms-progress-container {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.lms-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.lms-progress-bar-bg {
+  width: 100%;
+  height: 5px;
+  /* Scaled down */
+  background: #f1f5f9;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lms-progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fill-courses {
+  background: #3b82f6;
+}
+
+.fill-tracks {
+  background: #7c3aed;
+}
+
+/* Action Buttons — full width for non-track contexts */
+.lms-action-btn {
+  width: 100%;
+  border: none;
+  padding: 9px 0;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.overlay-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.6);
-}
-
-/* No Cards Found Dashboard Box */
-.no-cards-box {
-  border: 2px dashed var(--border-gray);
-  border-radius: var(--border-radius-lg);
-  padding: 50px 24px;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
   text-align: center;
-  max-width: 600px;
-  margin: 40px auto;
-  background: var(--white);
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+}
+
+/* Dynamic theme button backgrounds to accent their banner parent */
+.button-technical {
+  background-color: #6366f1;
+}
+
+.button-technical:hover {
+  background-color: #4f46e5;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.button-non-technical {
+  background-color: #0d9488;
+}
+
+.button-non-technical:hover {
+  background-color: #0f766e;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+}
+
+.button-courses {
+  background-color: #2563eb;
+}
+
+.button-courses:hover {
+  background-color: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.button-domains {
+  background-color: #ea580c;
+}
+
+.button-domains:hover {
+  background-color: #c2410c;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+
+.button-tracks {
+  background-color: #7c3aed;
+}
+
+.button-tracks:hover {
+  background-color: #6d28d9;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+/* Inside track-actions: View Details gets outlined purple to balance Enroll Now */
+.lms-track-actions .button-tracks {
+  background: transparent;
+  border: 1.5px solid #7c3aed;
+  color: #7c3aed;
+  box-shadow: none;
+}
+
+.lms-track-actions .button-tracks:hover {
+  background: #7c3aed;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.3);
+  transform: translateY(-1px);
+}
+
+
+/* Empty State Container Fallback Box */
+.no-cards-box {
+  grid-column: 1 / -1;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 40px 24px;
+  text-align: center;
+  background: #ffffff;
+  max-width: 400px;
+  margin: 16px auto;
 }
 
 .no-cards-box h3 {
-  font-size: 1.25rem;
-  color: var(--text-dark);
-  margin-bottom: 8px;
+  font-size: 1.15rem;
+  color: #334155;
+  margin: 0 0 8px 0;
   font-weight: 700;
 }
 
 .no-cards-box p {
-  color: var(--text-muted);
-  font-size: 0.95rem;
+  color: #64748b;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* ── Track card dual-button row ── */
+.lms-track-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* When inside track-actions, both buttons get equal sizing */
+.lms-track-actions .lms-enroll-btn,
+.lms-track-actions .lms-action-btn {
+  flex: 1;
+  width: auto;
+  height: 36px;
+  padding: 0;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.01em;
+}
+
+/* Enroll Now standalone style (flex context handled above) */
+.lms-enroll-btn {
+  flex: 1;
+  border: 1.5px solid #6366f1;
+  background: transparent;
+  color: #6366f1;
+  padding: 0;
+  height: 36px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: inherit;
+}
+
+.lms-enroll-btn:hover:not(:disabled) {
+  background: #6366f1;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  transform: translateY(-1px);
+}
+
+.lms-enroll-btn.enrolled {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  border-color: #10b981;
+  color: #fff;
+  cursor: default;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+.lms-enroll-btn.loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+  border-color: #94a3b8;
+  color: #94a3b8;
+}
+
+.lms-enroll-btn:disabled {
+  cursor: not-allowed;
+}
+
+.lms-enroll-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: lms-spin 0.65s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes lms-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Enrolled tick badge on card header */
+.lms-enrolled-tick {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: rgba(16, 185, 129, 0.9);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  z-index: 3;
+  letter-spacing: 0.3px;
+}
+
+/* Progress indicator in My Learning ── */
+.lms-progress-container {
+  width: 100%;
+  margin-bottom: 14px;
 }
